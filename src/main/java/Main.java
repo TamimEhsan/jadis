@@ -5,7 +5,9 @@ import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
@@ -37,6 +39,8 @@ public class Main {
         }
     }
 
+    public static Map<String, String> inMemoryMap = new HashMap<>();
+
     public static void handleClient(Socket clientSocket) {
         try {
             while (true) {
@@ -50,10 +54,20 @@ public class Main {
                 List<String> tokens = parseRESP(input);
                 if ( tokens.get(0).equalsIgnoreCase("PING") ) {
                     clientSocket.getOutputStream().write(generateSimpleString("PONG").getBytes());
-                } else if( tokens.get(0).equalsIgnoreCase("ECHO") ) {
+                } else if ( tokens.get(0).equalsIgnoreCase("ECHO") ) {
                     String echoString = tokens.subList(1, tokens.size()).stream().collect(Collectors.joining(" "));
                     clientSocket.getOutputStream().write(generateBulkString(echoString).getBytes());
-
+                } else if ( tokens.get(0).equalsIgnoreCase("SET") ) {
+                    String key = tokens.get(1);
+                    String value = tokens.subList(2, tokens.size()).stream().collect(Collectors.joining(" "));
+                    System.out.println("SETTING "+key+" : "+value);
+                    inMemoryMap.put(key, value);
+                    clientSocket.getOutputStream().write(generateSimpleString("OK").getBytes());
+                } else if ( tokens.get(0).equalsIgnoreCase("GET") ) {
+                    String key = tokens.get(1);
+                    String value = inMemoryMap.get(key);
+                    System.out.println("GETTING "+key+" : "+value);
+                    clientSocket.getOutputStream().write(generateBulkString(value).getBytes());
                 }
             }
         } catch (Exception e) {
@@ -73,7 +87,7 @@ public class Main {
     public static List<String> parseRESP(String input) {
         String[] inputString = input.split("\r\n");
         List<String> returnString = new ArrayList<>();
-        for(int i=0;i<inputString.length;i++) System.out.print(inputString[i]+"-");
+        for(int i=2;i<inputString.length;i+=2) System.out.print(inputString[i]+"<>");
         for ( int i = 2; i < inputString.length; i+=2) returnString.add(inputString[i]);
 
         return returnString;
@@ -87,6 +101,7 @@ public class Main {
     }
 
     public static String generateBulkString(String s) {
+        if( s == null ) return "$-1\r\n";
         StringBuilder builder = new StringBuilder();
         builder.append("$"+s.length());
         builder.append("\r\n");

@@ -4,6 +4,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -39,7 +40,9 @@ public class Main {
         }
     }
 
-    public static Map<String, String> inMemoryMap = new HashMap<>();
+    public static record ValueClass(String value, Instant expiry) {
+    }
+    public static Map<String, ValueClass> inMemoryMap = new HashMap<>();
 
     public static void handleClient(Socket clientSocket) {
         try {
@@ -52,22 +55,21 @@ public class Main {
                 String input = new String(buffer, 0, bytesRead);
                 System.out.println("Received: " + input);
                 List<String> tokens = parseRESP(input);
-                if ( tokens.get(0).equalsIgnoreCase("PING") ) {
+                String command = tokens.get(0);
+                List<String> params = tokens.subList(1, tokens.size());
+                if ( command.equalsIgnoreCase("PING") ) {
                     clientSocket.getOutputStream().write(generateSimpleString("PONG").getBytes());
-                } else if ( tokens.get(0).equalsIgnoreCase("ECHO") ) {
-                    String echoString = tokens.subList(1, tokens.size()).stream().collect(Collectors.joining(" "));
+                } else if ( command.equalsIgnoreCase("ECHO") ) {
+                    String echoString = tokens.get(1);
                     clientSocket.getOutputStream().write(generateBulkString(echoString).getBytes());
-                } else if ( tokens.get(0).equalsIgnoreCase("SET") ) {
-                    String key = tokens.get(1);
-                    String value = tokens.subList(2, tokens.size()).stream().collect(Collectors.joining(" "));
-                    System.out.println("SETTING "+key+" : "+value);
-                    inMemoryMap.put(key, value);
+                } else if ( command.equalsIgnoreCase("SET") ) {
+                    executeSet(params);
                     clientSocket.getOutputStream().write(generateSimpleString("OK").getBytes());
-                } else if ( tokens.get(0).equalsIgnoreCase("GET") ) {
-                    String key = tokens.get(1);
-                    String value = inMemoryMap.get(key);
-                    System.out.println("GETTING "+key+" : "+value);
+                } else if ( command.equalsIgnoreCase("GET") ) {
+                    String value = executeGet(params);
                     clientSocket.getOutputStream().write(generateBulkString(value).getBytes());
+                } else {
+                    clientSocket.getOutputStream().write(generateSimpleString("OK").getBytes());
                 }
             }
         } catch (Exception e) {
@@ -82,6 +84,32 @@ public class Main {
             }
             System.out.println("Client Gone!");
         }
+    }
+
+    public static void executeSet(List<String> tokens) {
+        String key = tokens.get(0);
+        String value = tokens.get(1);
+        System.out.println("SETTING "+key+" : "+value);
+        Instant expiry = null;
+        if ( tokens.size() >= 4 ) {
+            String command = tokens.get(2);
+            Integer duration = Integer.parseInt(tokens.get(3));
+            if ( command.equalsIgnoreCase("MX") ){
+                expiry = Instant.now().plusSeconds(duration);
+            } else if ( command.equalsIgnoreCase("PX") ){
+                expiry = Instant.now().plusMillis(duration);
+            }
+        }
+        inMemoryMap.put(key, new ValueClass(value, expiry));
+    }
+
+    public static String executeGet(List<String> tokens) {
+        String key = tokens.get(0);
+        ValueClass valueClass = inMemoryMap.get(key);
+        String value = valueClass.value;
+        if ( valueClass.expiry != null && Instant.now().isAfter(valueClass.expiry) ) value = null;
+        System.out.println("GETTING "+key+" : "+value);
+        return value;
     }
 
     public static List<String> parseRESP(String input) {

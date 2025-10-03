@@ -4,6 +4,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collector;
+import java.util.stream.Collectors;
 
 public class Main {
 
@@ -40,22 +45,53 @@ public class Main {
                 int bytesRead = inputStream.read(buffer);
                 // Process the 'bytesRead' number of bytes from the 'buffer'
                 // For example, print them or store them
-                System.out.println("Received: " + new String(buffer, 0, bytesRead));
+                String input = new String(buffer, 0, bytesRead);
+                System.out.println("Received: " + input);
+                List<String> tokens = parseRESP(input);
+                if ( tokens.get(0).equalsIgnoreCase("PING") ) {
+                    clientSocket.getOutputStream().write(generateSimpleString("PONG").getBytes());
+                } else if( tokens.get(0).equalsIgnoreCase("ECHO") ) {
+                    String echoString = tokens.subList(1, tokens.size()).stream().collect(Collectors.joining(" "));
+                    clientSocket.getOutputStream().write(generateBulkString(echoString).getBytes());
 
-                OutputStream outputStream = clientSocket.getOutputStream();
-                outputStream.write("+PONG\r\n".getBytes());
+                }
             }
-        } catch (IOException e) {
-            System.out.println("IOException: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("Error: Client closed the connection");
         } finally {
             try {
                 if (clientSocket != null) {
                     clientSocket.close();
                 }
             } catch (IOException e) {
-                System.out.println("IOException: " + e.getLocalizedMessage());
+                System.out.println("Error: Client closed the connection");
             }
             System.out.println("Client Gone!");
         }
+    }
+
+    public static List<String> parseRESP(String input) {
+        String[] inputString = input.split("\r\n");
+        List<String> returnString = new ArrayList<>();
+        for(int i=0;i<inputString.length;i++) System.out.print(inputString[i]+"-");
+        for ( int i = 2; i < inputString.length; i+=2) returnString.add(inputString[i]);
+
+        return returnString;
+    }
+    public static String generateSimpleString(String s) {
+        StringBuilder builder = new StringBuilder();
+        builder.append("+");
+        builder.append(s);
+        builder.append("\r\n");
+        return builder.toString();
+    }
+
+    public static String generateBulkString(String s) {
+        StringBuilder builder = new StringBuilder();
+        builder.append("$"+s.length());
+        builder.append("\r\n");
+        builder.append(s);
+        builder.append("\r\n");
+        return builder.toString();
     }
 }

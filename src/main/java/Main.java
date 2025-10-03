@@ -65,11 +65,21 @@ public class Main {
                     int size = Executor.executeRpush(params);
                     clientSocket.getOutputStream().write(Parser.generateInteger(size).getBytes());
                 } else if ( command.equals("LPOP") ) {
-                   List<String> values = Executor.executeLPop(params);
-                    clientSocket.getOutputStream().write(Parser.generateArray(values).getBytes());
+                    List<String> values = Executor.executeLPop(params);
+                    String returnValue = switch(values.size()) {
+                        case 0 -> Parser.generateBulkString(null);
+                        case 1 -> Parser.generateBulkString(values.get(0));
+                        default -> Parser.generateArray(values);
+                    };
+                    clientSocket.getOutputStream().write(returnValue.getBytes());
                 } else if ( command.equals("RPOP") ) {
-                   List<String> values = Executor.executeRPop(params);
-                    clientSocket.getOutputStream().write(Parser.generateArray(values).getBytes());
+                    List<String> values = Executor.executeRPop(params);
+                    String returnValue = switch(values.size()) {
+                        case 0 -> Parser.generateBulkString(null);
+                        case 1 -> Parser.generateBulkString(values.get(0));
+                        default -> Parser.generateArray(values);
+                    };
+                    clientSocket.getOutputStream().write(returnValue.getBytes());
                 } else if ( command.equals("LRANGE") ) {
                     List<String> values = Executor.executeLRange(params);
                     clientSocket.getOutputStream().write(Parser.generateArray(values).getBytes());

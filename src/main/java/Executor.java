@@ -29,9 +29,9 @@ public class Executor {
 
     public static int executeRpush(List<String> tokens) {
         String key = tokens.get(0);
-        String value = tokens.get(1);
-        int size = Storage.push(key, value);
-        System.out.println("Pushed "+key+" : "+value);
+        List<String> values = tokens.subList(1, tokens.size());
+        int size = Storage.push(key, values);
+        System.out.println("Pushed "+key+" : "+values);
         return size;
     }
 }

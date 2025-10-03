@@ -36,4 +36,11 @@ public class Storage {
         inMemoryList.put(key, values);
         return values.size();
     }
+
+    public static int push(String key, List<String> newValues) {
+        List<String> values = inMemoryList.getOrDefault(key, new ArrayList<>());
+        values.addAll(newValues);
+        inMemoryList.put(key, values);
+        return values.size();
+    }
 }

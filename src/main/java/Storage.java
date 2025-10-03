@@ -33,14 +33,14 @@ public class Storage {
 
     public static int lPush(String key, List<String> newValues) {
         LinkedList<String> values = inMemoryList.getOrDefault(key, new LinkedList<>());
-        values.addAll(newValues);
+        newValues.forEach(value -> values.addFirst(value));
         inMemoryList.put(key, values);
         return values.size();
     }
 
     public static int rPush(String key, List<String> newValues) {
         LinkedList<String> values = inMemoryList.getOrDefault(key, new LinkedList<>());
-        values.addAll(0, newValues);
+        newValues.forEach(value -> values.addLast(value));
         inMemoryList.put(key, values);
         return values.size();
     }

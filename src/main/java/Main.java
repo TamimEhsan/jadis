@@ -23,8 +23,20 @@ public class Main {
             // Wait for connection from client.
             clientSocket = serverSocket.accept();
 
-            OutputStream outputStream = clientSocket.getOutputStream();
-            outputStream.write("+PONG\r\n".getBytes());
+            while(true) {
+                InputStream inputStream = clientSocket.getInputStream();
+                byte[] buffer = new byte[1024]; // Or a suitable buffer size
+                int bytesRead;
+
+                bytesRead = inputStream.read(buffer);
+                // Process the 'bytesRead' number of bytes from the 'buffer'
+                // For example, print them or store them
+                System.out.println("Received: " + new String(buffer, 0, bytesRead));
+
+                OutputStream outputStream = clientSocket.getOutputStream();
+                outputStream.write("+PONG\r\n".getBytes());
+            }
+
         } catch (IOException e) {
             System.out.println("IOException: " + e.getMessage());
         } finally {

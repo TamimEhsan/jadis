@@ -45,21 +45,36 @@ public class Main {
                 String input = new String(buffer, 0, bytesRead);
                 System.out.println("Received: " + input);
                 List<String> tokens = Parser.parseRESP(input);
-                String command = tokens.get(0);
+                String command = tokens.get(0).toUpperCase();
                 List<String> params = tokens.subList(1, tokens.size());
-                if ( command.equalsIgnoreCase("PING") ) {
+                if ( command.equals("PING") ) {
                     clientSocket.getOutputStream().write(Parser.generateSimpleString("PONG").getBytes());
-                } else if ( command.equalsIgnoreCase("ECHO") ) {
+                } else if ( command.equals("ECHO") ) {
                     String echoString = tokens.get(1);
                     clientSocket.getOutputStream().write(Parser.generateBulkString(echoString).getBytes());
-                } else if ( command.equalsIgnoreCase("SET") ) {
+                } else if ( command.equals("SET") ) {
                     Executor.executeSet(params);
                     clientSocket.getOutputStream().write(Parser.generateSimpleString("OK").getBytes());
-                } else if ( command.equalsIgnoreCase("GET") ) {
+                } else if ( command.equals("GET") ) {
                     String value = Executor.executeGet(params);
                     clientSocket.getOutputStream().write(Parser.generateBulkString(value).getBytes());
-                }  else if ( command.equalsIgnoreCase("RPUSH") ) {
+                } else if ( command.equals("LPUSH") ) {
+                    int size = Executor.executeLpush(params);
+                    clientSocket.getOutputStream().write(Parser.generateInteger(size).getBytes());
+                } else if ( command.equals("RPUSH") ) {
                     int size = Executor.executeRpush(params);
+                    clientSocket.getOutputStream().write(Parser.generateInteger(size).getBytes());
+                } else if ( command.equals("LPOP") ) {
+                   List<String> values = Executor.executeLPop(params);
+                    clientSocket.getOutputStream().write(Parser.generateArray(values).getBytes());
+                } else if ( command.equals("RPOP") ) {
+                   List<String> values = Executor.executeRPop(params);
+                    clientSocket.getOutputStream().write(Parser.generateArray(values).getBytes());
+                } else if ( command.equals("LRANGE") ) {
+                    List<String> values = Executor.executeLRange(params);
+                    clientSocket.getOutputStream().write(Parser.generateArray(values).getBytes());
+                } else if ( command.equals("LLEN") ) {
+                    int size = Executor.executeLLen(params);
                     clientSocket.getOutputStream().write(Parser.generateInteger(size).getBytes());
                 } else {
                     clientSocket.getOutputStream().write(Parser.generateSimpleString("OK").getBytes());

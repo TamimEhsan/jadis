@@ -31,4 +31,11 @@ public class Parser {
     public static String generateInteger(Integer i) {
         return ":"+i.toString()+"\r\n";
     }
+
+    public static String generateArray(List<String> ss) {
+        StringBuilder builder = new StringBuilder();
+        builder.append("*"+ss.size()+"\r\n");
+        ss.forEach(s -> builder.append(generateBulkString(s)));
+        return builder.toString();
+    }
 }

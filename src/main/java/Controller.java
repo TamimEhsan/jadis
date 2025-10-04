@@ -131,7 +131,7 @@ public class Controller {
             long durationMS = (long) (duration * 1000);
             CompletableFuture<String> future = CommandLoop.INSTANT.getCurrentTask().response;
             if ( !"0".equals(tokens.get(1)) )
-                future.completeOnTimeout(Parser.generateArray(null), durationMS , TimeUnit.MILLISECONDS );
+                future.completeOnTimeout(Parser.generateArray(null), durationMS+100 , TimeUnit.MILLISECONDS );
             waiters.add(new WaitingClient(future));
             return null;
         }

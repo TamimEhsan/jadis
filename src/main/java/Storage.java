@@ -32,13 +32,15 @@ public class Storage {
     public static int lPush(String key, List<String> newValues) {
         RedisList list = inMemoryList.getOrDefault(key, new RedisList());
         inMemoryList.putIfAbsent(key, list);
-        return list.lPush(newValues);
+        list.lPush(newValues);
+        return list.size();
     }
 
     public static int rPush(String key, List<String> newValues) {
         RedisList list = inMemoryList.getOrDefault(key, new RedisList());
         inMemoryList.putIfAbsent(key, list);
-        return list.rPush(newValues);
+        list.rPush(newValues);
+        return list.size();
     }
 
     public static List<String> lPop(String key, int count) {
@@ -55,13 +57,13 @@ public class Storage {
         return popped;
     }
 
-    public static String blPop(String key) {
-        RedisList list = inMemoryList.getOrDefault(key, new RedisList());
-        inMemoryList.putIfAbsent(key, list);
-        String popped = list.blPop();
-        // if ( list.size() == 0 ) inMemoryList.remove(key);
-        return popped;
-    }
+    // public static String blPop(String key) {
+    //     RedisList list = inMemoryList.getOrDefault(key, new RedisList());
+    //     inMemoryList.putIfAbsent(key, list);
+    //     String popped = list.blPop();
+    //     // if ( list.size() == 0 ) inMemoryList.remove(key);
+    //     return popped;
+    // }
 
     public static List<String> lRange(String key, int start, int end) {
         RedisList list = inMemoryList.getOrDefault(key, new RedisList());

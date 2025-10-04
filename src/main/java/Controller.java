@@ -1,0 +1,153 @@
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.CompletableFuture;
+
+
+
+
+public class Controller {
+
+    private static final Queue<WaitingClient> waiters = new ArrayDeque<>();
+
+    static record WaitingClient (CompletableFuture<String> future){}
+
+    public static String executeCommand(String command, List<String> params) {
+        if ( command.equals("PING") ) {
+            return Parser.generateSimpleString("PONG");
+        } else if ( command.equals("ECHO") ) {
+            String echoString = params.get(1);
+            return Parser.generateBulkString(echoString);
+        } else if ( command.equals("SET") ) {
+            executeSet(params);
+            return Parser.generateSimpleString("OK");
+        } else if ( command.equals("GET") ) {
+            return executeGet(params);
+        } else if ( command.equals("LPUSH") ) {
+            return executeLpush(params);
+        } else if ( command.equals("RPUSH") ) {
+            return executeRpush(params);
+        } else if ( command.equals("LPOP") ) {
+            return executeLPop(params);
+        } else if ( command.equals("RPOP") ) {
+            return executeRPop(params);
+        } else if ( command.equals("BLPOP") ) {
+            return executeBlPop(params);
+        } else if ( command.equals("LRANGE") ) {
+            return executeLRange(params);
+        } else if ( command.equals("LLEN") ) {
+           return executeLLen(params);
+        } else {
+            return Parser.generateSimpleString("OK");
+        }
+    }
+
+    public static void executeSet(List<String> tokens) {
+        String key = tokens.get(0);
+        String value = tokens.get(1);
+        Instant expiry = null;
+        if ( tokens.size() >= 4 ) {
+            String command = tokens.get(2);
+            Integer duration = Integer.parseInt(tokens.get(3));
+            if ( command.equalsIgnoreCase("MX") ){
+                expiry = Instant.now().plusSeconds(duration);
+            } else if ( command.equalsIgnoreCase("PX") ){
+                expiry = Instant.now().plusMillis(duration);
+            }
+        }
+        Storage.set(key, value, expiry);
+    }
+
+    public static String executeGet(List<String> tokens) {
+        String key = tokens.get(0);
+        String value = Storage.get(key);
+        return value;
+    }
+
+    public static String executeLpush(List<String> tokens) {
+        String key = tokens.get(0);
+        List<String> values = tokens.subList(1, tokens.size());
+        int size = Storage.lPush(key, values);
+        int tempSize = size;
+        while( tempSize-- > 0 && !waiters.isEmpty() ) {
+            RedisTask task = new RedisTask("BLPOP",List.of(key,"0"), waiters.poll().future);
+            CommandLoop.INSTANT.addTask(task);
+        }
+        return Parser.generateInteger(size);
+    }
+
+    public static String executeRpush(List<String> tokens) {
+        String key = tokens.get(0);
+        List<String> values = tokens.subList(1, tokens.size());
+        int size = Storage.rPush(key, values);
+        int tempSize = size;
+        while( tempSize-- > 0 && !waiters.isEmpty() ) {
+            RedisTask task = new RedisTask("BLPOP",List.of(key,"0"), waiters.poll().future);
+            CommandLoop.INSTANT.addTask(task);
+        }
+        return Parser.generateInteger(size);
+    }
+
+    public static String executeLPop(List<String> tokens) {
+        String key = tokens.get(0);
+        int count = 1;
+        try {
+            count = Integer.parseInt(tokens.get(1));
+        } catch(Exception e) {
+
+        }
+        List<String> values = Storage.lPop(key, count);
+        String returnValue = switch(values.size()) {
+            case 0 -> Parser.generateBulkString(null);
+            case 1 -> Parser.generateBulkString(values.get(0));
+            default -> Parser.generateArray(values);
+        };
+        return returnValue;
+    }
+
+    public static String executeRPop(List<String> tokens) {
+        String key = tokens.get(0);
+        int count = 1;
+        try {
+            count = Integer.parseInt(tokens.get(1));
+        } catch(Exception e) {
+            
+        }        
+        List<String> values = Storage.rPop(key, count);
+        String returnValue = switch(values.size()) {
+            case 0 -> Parser.generateBulkString(null);
+            case 1 -> Parser.generateBulkString(values.get(0));
+            default -> Parser.generateArray(values);
+        };
+        return returnValue;
+    }
+
+    public static String executeBlPop(List<String> tokens) {
+        String key = tokens.get(0);
+        if ( Storage.lLen(key) == 0 ) {
+            waiters.add(new WaitingClient(CommandLoop.INSTANT.getCurrentTask().response));
+            return null;
+        }
+        List<String> values = Storage.lPop(key, 1);
+        return Parser.generateArray(List.of(key, values.get(0)));
+        
+    }
+
+    public static String executeLRange(List<String> tokens) {
+        String key = tokens.get(0);
+        int start = Integer.parseInt(tokens.get(1));
+        int end = Integer.parseInt(tokens.get(2));
+
+        List<String> values = Storage.lRange(key, start, end);
+        System.out.println("Range "+key+" : "+values);
+        return Parser.generateArray(values);
+    }
+
+    public static String executeLLen(List<String> tokens) {
+        String key = tokens.get(0);
+   
+        int size = Storage.lLen(key);
+        return Parser.generateInteger(size);
+    }
+}

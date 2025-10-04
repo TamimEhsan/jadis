@@ -11,7 +11,7 @@ public class RedisList {
     }
 
     public void rPush(List<String> newValues) {
-        newValues.forEach(value -> values.addFirst(value));
+        newValues.forEach(value -> values.addLast(value));
     }
 
     public List<String> lPop(int count) {

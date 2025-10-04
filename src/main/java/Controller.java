@@ -62,7 +62,7 @@ public class Controller {
     public static String executeGet(List<String> tokens) {
         String key = tokens.get(0);
         String value = Storage.get(key);
-        return value;
+        return Parser.generateBulkString(value);
     }
 
     public static String executeLpush(List<String> tokens) {

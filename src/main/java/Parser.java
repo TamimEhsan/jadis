@@ -5,7 +5,6 @@ public class Parser {
     public static List<String> parseRESP(String input) {
         String[] inputString = input.split("\r\n");
         List<String> returnString = new ArrayList<>();
-        for(int i=2;i<inputString.length;i+=2) System.out.print(inputString[i]+"<>");
         for ( int i = 2; i < inputString.length; i+=2) returnString.add(inputString[i]);
 
         return returnString;
@@ -33,6 +32,7 @@ public class Parser {
     }
 
     public static String generateArray(List<String> ss) {
+        if ( ss == null ) return "*-1\r\n";
         StringBuilder builder = new StringBuilder();
         builder.append("*"+ss.size()+"\r\n");
         ss.forEach(s -> builder.append(generateBulkString(s)));

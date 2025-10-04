@@ -21,6 +21,11 @@ public class CommandLoop {
         while (true) {
             try {
                 task = taskQueue.take();
+                if ( task.response.isDone() ) {
+                    System.out.println("Task is already done somehow");
+                    task = null;
+                    continue;
+                }
                 Optional<String> result = execute(task.command, task.args);
                 if ( result.isPresent() )  task.response.complete(result.get());
                 task = null;
@@ -36,6 +41,7 @@ public class CommandLoop {
     }
 
     public void addTask(RedisTask task) {
+        System.out.println("Added New Task");
         taskQueue.add(task);
     }
 

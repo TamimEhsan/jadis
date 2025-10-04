@@ -3,6 +3,7 @@ import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 
 
@@ -126,7 +127,12 @@ public class Controller {
     public static String executeBlPop(List<String> tokens) {
         String key = tokens.get(0);
         if ( Storage.lLen(key) == 0 ) {
-            waiters.add(new WaitingClient(CommandLoop.INSTANT.getCurrentTask().response));
+            Double duration = Double.parseDouble(tokens.get(1));
+            long durationMS = (long) (duration * 1000);
+            CompletableFuture<String> future = CommandLoop.INSTANT.getCurrentTask().response;
+            if ( !"0".equals(tokens.get(1)) )
+                future.completeOnTimeout(Parser.generateArray(null), durationMS , TimeUnit.MILLISECONDS );
+            waiters.add(new WaitingClient(future));
             return null;
         }
         List<String> values = Storage.lPop(key, 1);
@@ -140,7 +146,6 @@ public class Controller {
         int end = Integer.parseInt(tokens.get(2));
 
         List<String> values = Storage.lRange(key, start, end);
-        System.out.println("Range "+key+" : "+values);
         return Parser.generateArray(values);
     }
 

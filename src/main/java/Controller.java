@@ -17,7 +17,7 @@ public class Controller {
         if ( command.equals("PING") ) {
             return Parser.generateSimpleString("PONG");
         } else if ( command.equals("ECHO") ) {
-            String echoString = params.get(1);
+            String echoString = params.get(0);
             return Parser.generateBulkString(echoString);
         } else if ( command.equals("SET") ) {
             executeSet(params);

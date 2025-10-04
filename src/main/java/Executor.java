@@ -69,6 +69,12 @@ public class Executor {
         return values;
     }
 
+    public static String executeBlPop(List<String> tokens) {
+        String key = tokens.get(0);
+        String value = Storage.blPop(key);
+        return value;
+    }
+
     public static List<String> executeLRange(List<String> tokens) {
         String key = tokens.get(0);
         int start = Integer.parseInt(tokens.get(1));

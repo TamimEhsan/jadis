@@ -2,7 +2,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.ArrayList;
 import java.util.List;
 
 public class Main {
@@ -80,6 +79,9 @@ public class Main {
                         default -> Parser.generateArray(values);
                     };
                     clientSocket.getOutputStream().write(returnValue.getBytes());
+                } else if ( command.equals("BLPOP") ) {
+                    String value = Executor.executeBlPop(params);
+                    clientSocket.getOutputStream().write(Parser.generateBulkString(value).getBytes());
                 } else if ( command.equals("LRANGE") ) {
                     List<String> values = Executor.executeLRange(params);
                     clientSocket.getOutputStream().write(Parser.generateArray(values).getBytes());
@@ -91,6 +93,7 @@ public class Main {
                 }
             }
         } catch (Exception e) {
+            System.out.println(e.getMessage());
             System.out.println("Error: Client closed the connection");
         } finally {
             try {

@@ -73,7 +73,7 @@ public class Controller {
         int tempSize = size;
         while( tempSize-- > 0 && !waiters.isEmpty() ) {
             RedisTask task = new RedisTask("BLPOP",List.of(key,"0"), waiters.poll().future);
-            CommandLoop.INSTANT.addTask(task);
+            CommandLoop.INSTANT.addPriorityTask(task);
         }
         return Parser.generateInteger(size);
     }
@@ -84,8 +84,9 @@ public class Controller {
         int size = Storage.rPush(key, values);
         int tempSize = size;
         while( tempSize-- > 0 && !waiters.isEmpty() ) {
+            System.out.println("Current status of task is: "+waiters.poll().future.isDone());
             RedisTask task = new RedisTask("BLPOP",List.of(key,"0"), waiters.poll().future);
-            CommandLoop.INSTANT.addTask(task);
+            CommandLoop.INSTANT.addPriorityTask(task);
         }
         return Parser.generateInteger(size);
     }

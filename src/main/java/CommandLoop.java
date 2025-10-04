@@ -1,5 +1,7 @@
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -8,6 +10,7 @@ public class CommandLoop {
 
     public static CommandLoop INSTANT = new CommandLoop();
     private final BlockingQueue<RedisTask> taskQueue = new LinkedBlockingQueue<>();
+    private final Queue<RedisTask> priorityQueue = new ArrayDeque<>();
     private RedisTask task;
 
     private CommandLoop() {
@@ -20,8 +23,10 @@ public class CommandLoop {
     private void run() {
         while (true) {
             try {
-                task = taskQueue.take();
+                if ( priorityQueue.size() > 0 ) task = priorityQueue.poll();
+                else task = taskQueue.take();
                 if ( task.response.isDone() ) {
+                    System.out.println("Task timedout and has been sent");
                     task = null;
                     continue;
                 }
@@ -39,8 +44,8 @@ public class CommandLoop {
         return task;
     }
 
-    public void addTask(RedisTask task) {
-        taskQueue.add(task);
+    public void addPriorityTask(RedisTask task) {
+        priorityQueue.add(task);
     }
 
     public CompletableFuture<String> submit(String command, List<String> args) {

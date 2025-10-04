@@ -47,6 +47,7 @@ public class Main {
                 String command = tokens.get(0).toUpperCase();
                 List<String> params = tokens.subList(1, tokens.size());
                 String response = CommandLoop.INSTANT.submit(command, params).join();
+                System.out.println("sending response for command: "+command);
                 clientSocket.getOutputStream().write(response.getBytes());
             }
         } catch (Exception e) {

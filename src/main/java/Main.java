@@ -80,8 +80,8 @@ public class Main {
                     };
                     clientSocket.getOutputStream().write(returnValue.getBytes());
                 } else if ( command.equals("BLPOP") ) {
-                    String value = Executor.executeBlPop(params);
-                    clientSocket.getOutputStream().write(Parser.generateBulkString(value).getBytes());
+                    List<String> values = Executor.executeBlPop(params);
+                    clientSocket.getOutputStream().write(Parser.generateArray(values).getBytes());
                 } else if ( command.equals("LRANGE") ) {
                     List<String> values = Executor.executeLRange(params);
                     clientSocket.getOutputStream().write(Parser.generateArray(values).getBytes());

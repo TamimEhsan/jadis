@@ -15,6 +15,7 @@ public class RedisList {
     }
 
     public int lPush(List<String> newValues) {
+        int size = values.size() + newValues.size();
         newValues.forEach(value -> {
             WaitingClient waiter = null;
             if (!waiters.isEmpty()) {
@@ -25,10 +26,11 @@ public class RedisList {
             }
         });
 
-        return values.size();
+        return size;
     }
 
     public int rPush(List<String> newValues) {
+        int size = values.size() + newValues.size();
         newValues.forEach(value -> {
             WaitingClient waiter = null;
             if (!waiters.isEmpty()) {
@@ -39,7 +41,7 @@ public class RedisList {
             }
         });
 
-        return values.size();
+        return size;
     }
 
     public List<String> lPop(int count) {

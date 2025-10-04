@@ -69,10 +69,10 @@ public class Executor {
         return values;
     }
 
-    public static String executeBlPop(List<String> tokens) {
+    public static List<String> executeBlPop(List<String> tokens) {
         String key = tokens.get(0);
         String value = Storage.blPop(key);
-        return value;
+        return List.of(key, value);
     }
 
     public static List<String> executeLRange(List<String> tokens) {

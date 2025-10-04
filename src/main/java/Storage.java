@@ -32,15 +32,13 @@ public class Storage {
     public static int lPush(String key, List<String> newValues) {
         RedisList list = inMemoryList.getOrDefault(key, new RedisList());
         inMemoryList.putIfAbsent(key, list);
-        list.lPush(newValues);
-        return list.size();
+        return list.lPush(newValues);
     }
 
     public static int rPush(String key, List<String> newValues) {
         RedisList list = inMemoryList.getOrDefault(key, new RedisList());
         inMemoryList.putIfAbsent(key, list);
-        list.rPush(newValues);
-        return list.size();
+        return list.rPush(newValues);
     }
 
     public static List<String> lPop(String key, int count) {

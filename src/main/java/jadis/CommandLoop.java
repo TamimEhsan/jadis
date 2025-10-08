@@ -1,15 +1,17 @@
+package jadis;
+
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.LinkedTransferQueue;
 
 public class CommandLoop {
 
     public static CommandLoop INSTANT = new CommandLoop();
-    private final BlockingQueue<RedisTask> taskQueue = new LinkedBlockingQueue<>();
+    private final BlockingQueue<RedisTask> taskQueue = new LinkedTransferQueue<>();
     private final Queue<RedisTask> priorityQueue = new ArrayDeque<>();
     private RedisTask task;
 

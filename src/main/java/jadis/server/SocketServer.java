@@ -1,20 +1,25 @@
+package jadis.server;
+
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.List;
 
-public class Main {
+import jadis.CommandLoop;
+import jadis.Parser;
 
-    public static CommandLoop commandLoop;
-    public static void main(String[] args) {
-        // You can use print statements as follows for debugging, they'll be visible
-        // when running tests.
-        System.out.println("Logs from your program will appear here!");
-        CommandLoop.INSTANT.init();
-        // Uncomment this block to pass the first stage
+public class SocketServer implements Server {
+    
+    private int port;
+
+    public SocketServer(int port) {
+        this.port = port;
+    }
+
+    public void start() {
         ServerSocket serverSocket = null;
-        int port = 6379;
         try {
             serverSocket = new ServerSocket(port);
             // Since the tester restarts your program quite often, setting SO_REUSEADDR
@@ -32,13 +37,12 @@ public class Main {
         }
     }
 
-
-
-    public static void handleClient(Socket clientSocket) {
+    public void handleClient(Socket clientSocket) {
         try {
+            InputStream inputStream = clientSocket.getInputStream();
+            OutputStream outputStream = clientSocket.getOutputStream();
+            byte[] buffer = new byte[16384]; // Or a suitable buffer size
             while (true) {
-                InputStream inputStream = clientSocket.getInputStream();
-                byte[] buffer = new byte[1024]; // Or a suitable buffer size
                 int bytesRead = inputStream.read(buffer);
                 // Process the 'bytesRead' number of bytes from the 'buffer'
                 // For example, print them or store them
@@ -47,8 +51,8 @@ public class Main {
                 String command = tokens.get(0).toUpperCase();
                 List<String> params = tokens.subList(1, tokens.size());
                 String response = CommandLoop.INSTANT.submit(command, params).join();
-                System.out.println("sending response for command: "+command);
-                clientSocket.getOutputStream().write(response.getBytes());
+                // System.out.println("sending response for command: "+command);
+                outputStream.write(response.getBytes());
             }
         } catch (Exception e) {
             System.out.println(e.getMessage());

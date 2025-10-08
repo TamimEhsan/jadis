@@ -23,6 +23,7 @@ public class Storage {
 
     public static String get(String key) {
         Storage.ValueClass valueClass = inMemoryMap.get(key);
+        if ( valueClass == null ) return null;
         String value = valueClass.value;
         if ( valueClass.expiry != null && Instant.now().isAfter(valueClass.expiry) ) {
             inMemoryMap.remove(key);

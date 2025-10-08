@@ -23,11 +23,11 @@ public class Controller {
         } else if ( command.equals("ECHO") ) {
             String echoString = params.get(0);
             return Parser.generateBulkString(echoString);
-        } else if ( command.equals("ECHO") ) {
-            String echoString = params.get(0);
-            return Parser.generateBulkString(echoString);
         } else if ( command.equals("INFO") ) {
             return executeInfo(params);
+        } else if ( command.equals("SET") ) {
+            executeSet(params);
+            return Parser.generateBulkString("OK");
         } else if ( command.equals("GET") ) {
             return executeGet(params);
         } else if ( command.equals("LPUSH") ) {

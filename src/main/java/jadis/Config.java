@@ -1,7 +1,6 @@
 package jadis;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -28,8 +27,13 @@ public class Config {
     private void populateDefaults() {
         configMap.put("tcp_port",new ConfigValue("Server", "6379"));
         configMap.put("role",new ConfigValue("Replication", "master"));
-
+        configMap.put("master_replid",new ConfigValue("Replication", Util.generateRandomAlphaNumericId(40)));
+        configMap.put("master_repl_offset",new ConfigValue("Replication", "0"));
+        configMap.put("master_host",new ConfigValue("Replication", ""));
+        configMap.put("master_port",new ConfigValue("Replication", ""));
     }
+
+
 
     public void init() {}
 

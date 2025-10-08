@@ -16,6 +16,12 @@ public class Main {
                     String port = args[i+1];
                     Config.INSTANT.setValue("tcp_port", port);
                     i++;
+                } else if ( "--replicaof".equals(args[i])) {
+                    String[] master = args[i+1].split(" ");
+                    Config.INSTANT.setValue("role", "slave");
+                    Config.INSTANT.setValue("master_host", master[0]);
+                    Config.INSTANT.setValue("master_port", master[1]);
+                    i++;
                 }
             } catch(Exception e) {
                 // do nothing

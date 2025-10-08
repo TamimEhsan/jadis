@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 
 
@@ -22,9 +23,11 @@ public class Controller {
         } else if ( command.equals("ECHO") ) {
             String echoString = params.get(0);
             return Parser.generateBulkString(echoString);
-        } else if ( command.equals("SET") ) {
-            executeSet(params);
-            return Parser.generateSimpleString("OK");
+        } else if ( command.equals("ECHO") ) {
+            String echoString = params.get(0);
+            return Parser.generateBulkString(echoString);
+        } else if ( command.equals("INFO") ) {
+            return executeInfo(params);
         } else if ( command.equals("GET") ) {
             return executeGet(params);
         } else if ( command.equals("LPUSH") ) {
@@ -44,6 +47,18 @@ public class Controller {
         } else {
             return Parser.generateSimpleString("OK");
         }
+    }
+
+    public static String executeInfo(List<String> tokens) {
+        if ( tokens.size() > 0 ) {
+            String domain = tokens.get(0);
+            String configs = Config.INSTANT.getValues(domain);
+            return Parser.generateBulkString("# "+domain+"\n"+configs);
+        }
+
+        String configs = Config.INSTANT.getDomains().stream().map(domain-> "# "+domain+"\n"+Config.INSTANT.getValues(domain)).collect(Collectors.joining("\n"));
+        return Parser.generateBulkString(configs);
+
     }
 
     public static void executeSet(List<String> tokens) {

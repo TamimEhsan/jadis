@@ -46,6 +46,8 @@ public class Controller {
             return executeLRange(params);
         } else if ( command.equals("LLEN") ) {
            return executeLLen(params);
+        } else if ( command.equals("PSYNC") ) {
+           return executePSync(params);
         } else {
             return Parser.generateSimpleString("OK");
         }
@@ -174,5 +176,12 @@ public class Controller {
    
         int size = Storage.lLen(key);
         return Parser.generateInteger(size);
+    }
+
+    public static String executePSync(List<String> tokens) {
+        if ( tokens.get(0).equals("?") && tokens.get(1).equals("-1")) {
+            return Parser.generateSimpleString("FULLRESYNC "+Config.INSTANT.getValue("master_replid")+" 0");
+        }
+        return Parser.generateSimpleString("OK");
     }
 }

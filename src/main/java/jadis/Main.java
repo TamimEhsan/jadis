@@ -94,6 +94,14 @@ public class Main {
             input = new String(buffer, 0, bytesRead);
             
             System.out.println("Received from master: "+input);
+            String[] tokens = input.split(" ");
+            if (tokens.length > 0 && tokens[0].equals("+FULLRESYNC")) {
+                String replId = tokens[1];
+                String offSet = tokens[2];
+                System.out.println("Received FULLRESYNC: " + replId + " " + offSet);
+                Config.INSTANT.setValue("master_replid", replId);
+                Config.INSTANT.setValue("master_repl_offset", offSet);
+            }
             clientSocket.close();
         } catch (Exception e) {
             System.out.println("Fail to connect to master"+e.getMessage());

@@ -47,6 +47,7 @@ public class SocketServer implements Server {
                 // Process the 'bytesRead' number of bytes from the 'buffer'
                 // For example, print them or store them
                 String input = new String(buffer, 0, bytesRead);
+                System.out.println("Received from client: " + input);
                 List<String> tokens = Parser.parseRESP(input);
                 String command = tokens.get(0).toUpperCase();
                 List<String> params = tokens.subList(1, tokens.size());

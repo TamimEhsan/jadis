@@ -1,12 +1,12 @@
-package jadis;
+package jadis.entity;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public class  RedisTask {
-    final String command;
-    final List<String> args;
-    final CompletableFuture<String> response;;
+    public final String command;
+    public final List<String> args;
+    public final CompletableFuture<String> response;
 
     public RedisTask(String command, List<String> args) {
         this.command = command;

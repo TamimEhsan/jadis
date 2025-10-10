@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import jadis.entity.RedisList;
+
 public class Storage {
 
     public static record ValueClass(String value, Instant expiry) {

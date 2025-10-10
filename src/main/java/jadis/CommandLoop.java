@@ -8,6 +8,8 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedTransferQueue;
 
+import jadis.entity.RedisTask;
+
 public class CommandLoop {
 
     public static CommandLoop INSTANT = new CommandLoop();

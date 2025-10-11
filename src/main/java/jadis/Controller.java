@@ -188,7 +188,7 @@ public class Controller {
             
             try {
                 os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0").getBytes()); 
-                os.write("$0\r\n".getBytes());
+                os.write("$5\r\nJADIS".getBytes());
                 CommandLoop.INSTANT.clients.add(os);
                 System.out.println("Added new replica, total replicas: "+CommandLoop.INSTANT.clients.size());
             } catch(Exception e) {
@@ -198,7 +198,7 @@ public class Controller {
         }
         try {
             os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0").getBytes()); 
-            os.write("$0\r\n".getBytes());
+            os.write("$5\r\nJADIS".getBytes());
         } catch(Exception e) {
 
         }

@@ -145,10 +145,11 @@ public class SocketServer implements Server {
         BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
         while (true) {
             List<String> tokens_ = Parser.parseRESP(reader);
-            if ( tokens_ == null ) break;
+            System.out.println("Received from master: (" + tokens_ + ")");
+
+            if ( tokens_ == null ) continue;
             if ( tokens_.size() == 0 ) continue;
 
-            System.out.println("Received from master: (" + tokens_ + ")");
             String command = tokens_.get(0).toUpperCase();
             List<String> params = tokens_.subList(1, tokens_.size());
             CommandLoop.INSTANT.submit(command, params).join();

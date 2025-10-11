@@ -3,8 +3,10 @@ package jadis;
 import java.io.OutputStream;
 import java.time.Instant;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -14,7 +16,7 @@ import jadis.entity.RedisTask;
 
 public class Controller {
 
-    private static final Queue<WaitingClient> waiters = new ArrayDeque<>();
+    private static final Map<String, Queue<WaitingClient>> waitersMap = new HashMap<>();
 
     static record WaitingClient(CompletableFuture<String> future) {
     }
@@ -95,8 +97,12 @@ public class Controller {
         List<String> values = tokens.subList(1, tokens.size());
         int size = Storage.lPush(key, values);
         int tempSize = size;
+        if (!waitersMap.containsKey(key)) return Parser.generateInteger(size);
+        Queue<WaitingClient> waiters = waitersMap.get(key);
         while (tempSize-- > 0 && !waiters.isEmpty()) {
-            RedisTask task = new RedisTask("BLPOP", List.of(key, "0"), waiters.poll().future);
+            WaitingClient client = waiters.poll();
+            System.out.println("Current status of task is: " + client.future.isDone());
+            RedisTask task = new RedisTask("BLPOP", List.of(key, "0"), client.future);
             CommandLoop.INSTANT.addPriorityTask(task);
         }
         return Parser.generateInteger(size);
@@ -107,9 +113,12 @@ public class Controller {
         List<String> values = tokens.subList(1, tokens.size());
         int size = Storage.rPush(key, values);
         int tempSize = size;
+        if (!waitersMap.containsKey(key)) return Parser.generateInteger(size);
+        Queue<WaitingClient> waiters = waitersMap.get(key);
         while (tempSize-- > 0 && !waiters.isEmpty()) {
-            System.out.println("Current status of task is: " + waiters.poll().future.isDone());
-            RedisTask task = new RedisTask("BLPOP", List.of(key, "0"), waiters.poll().future);
+            WaitingClient client = waiters.poll();
+            System.out.println("Current status of task is: " + client.future.isDone());
+            RedisTask task = new RedisTask("BLPOP", List.of(key, "0"), client.future);
             CommandLoop.INSTANT.addPriorityTask(task);
         }
         return Parser.generateInteger(size);
@@ -157,6 +166,8 @@ public class Controller {
             CompletableFuture<String> future = CommandLoop.INSTANT.getCurrentTask().response;
             if (!"0".equals(tokens.get(1)))
                 future.completeOnTimeout(Parser.generateArray(null), durationMS + 100, TimeUnit.MILLISECONDS);
+            
+            Queue<WaitingClient> waiters = waitersMap.computeIfAbsent(key, _ -> new ArrayDeque<>());
             waiters.add(new WaitingClient(future));
             return null;
         }

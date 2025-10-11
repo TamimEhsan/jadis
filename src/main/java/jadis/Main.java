@@ -38,7 +38,6 @@ public class Main {
         // when running tests.
         System.out.println("Starting server on port " + port);
         CommandLoop.INSTANT.init();
-
         
         Server server = new SocketServer(port);
 
@@ -49,6 +48,4 @@ public class Main {
         server.start();
         
     }
-
-    
 }

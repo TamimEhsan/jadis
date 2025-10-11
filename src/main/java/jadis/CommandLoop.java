@@ -80,13 +80,21 @@ public class CommandLoop {
             commands.add(command);
             commands.addAll(args);
             String replicaCommand = Parser.generateArray(commands);
-            for( OutputStream os: clients ) {
+            
+            List<OutputStream> deadClients = new ArrayList<>();
+            for(OutputStream os: clients) {
                 try {
-                    os.write( replicaCommand.getBytes() );
+                    os.write(replicaCommand.getBytes()); 
+                    os.flush();
                 } catch(Exception e) {
-                    System.out.println("Removing dead replica");
-                    clients.remove(os);
+                    deadClients.add(os);
                 }
+            }
+            
+            // Remove dead clients outside the iteration loop
+            if (!deadClients.isEmpty()) {
+                clients.removeAll(deadClients);
+                System.out.println("Removed " + deadClients.size() + " dead replica(s)");
             }
         }
         return Optional.ofNullable(response);

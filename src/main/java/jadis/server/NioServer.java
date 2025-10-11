@@ -19,7 +19,7 @@ import io.netty.channel.socket.nio.NioServerSocketChannel;
 import jadis.CommandLoop;
 import jadis.Parser;
 
-public class NioServer implements Server{
+public class NioServer implements Server {
     
     private int port;
 
@@ -79,4 +79,10 @@ public class NioServer implements Server{
             ctx.close();
         }
     }
+
+     @Override
+     public void startReplication() {
+        // TODO Auto-generated method stub
+        // throw new UnsupportedOperationException("Unimplemented method 'startReplication'");
+     }
 }

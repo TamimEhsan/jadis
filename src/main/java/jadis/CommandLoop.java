@@ -1,9 +1,13 @@
 package jadis;
 
+import java.io.OutputStream;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedTransferQueue;
@@ -13,8 +17,10 @@ import jadis.entity.RedisTask;
 public class CommandLoop {
 
     public static CommandLoop INSTANT = new CommandLoop();
+    public final Set<OutputStream> clients = new HashSet<>();
     private final BlockingQueue<RedisTask> taskQueue = new LinkedTransferQueue<>();
     private final Queue<RedisTask> priorityQueue = new ArrayDeque<>();
+    
     private RedisTask task;
 
     private CommandLoop() {
@@ -58,9 +64,31 @@ public class CommandLoop {
         return task.response;
     }
 
+    public CompletableFuture<String> submit(String command, List<String> args, OutputStream os) {
+        RedisTask task = new RedisTask(command, args);
+        task.setOS(os);
+        taskQueue.add(task);
+        return task.response;
+    }
+
     private Optional<String> execute(String command, List<String> args) {
         // call your controller/storage logic here
         // return result
-        return Optional.ofNullable(Controller.executeCommand(command, args));
+        String response = Controller.executeCommand(command, args);
+        if ( List.of("SET", "GET", "DEL").contains(command) ) {
+            List<String> commands = new ArrayList<>();
+            commands.add(command);
+            commands.addAll(args);
+            String replicaCommand = Parser.generateArray(commands);
+            for( OutputStream os: clients ) {
+                try {
+                    os.write( replicaCommand.getBytes() );
+                } catch(Exception e) {
+                    System.out.println("Removing dead replica");
+                    clients.remove(os);
+                }
+            }
+        }
+        return Optional.ofNullable(response);
     }
 }

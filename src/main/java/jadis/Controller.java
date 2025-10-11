@@ -1,5 +1,6 @@
 package jadis;
 
+import java.io.OutputStream;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -10,57 +11,58 @@ import java.util.stream.Collectors;
 
 import jadis.entity.RedisTask;
 
-
-
-
 public class Controller {
 
     private static final Queue<WaitingClient> waiters = new ArrayDeque<>();
 
-    static record WaitingClient (CompletableFuture<String> future){}
+    static record WaitingClient(CompletableFuture<String> future) {
+    }
 
     public static String executeCommand(String command, List<String> params) {
-        if ( command.equals("PING") ) {
+        if (command.equals("PING")) {
             return Parser.generateSimpleString("PONG");
-        } else if ( command.equals("ECHO") ) {
+        } else if (command.equals("ECHO")) {
             String echoString = params.get(0);
             return Parser.generateBulkString(echoString);
-        } else if ( command.equals("INFO") ) {
+        } else if (command.equals("INFO")) {
             return executeInfo(params);
-        } else if ( command.equals("SET") ) {
+        } else if (command.equals("SET")) {
             executeSet(params);
             return Parser.generateBulkString("OK");
-        } else if ( command.equals("GET") ) {
+        } else if (command.equals("GET")) {
             return executeGet(params);
-        } else if ( command.equals("LPUSH") ) {
+        } else if (command.equals("LPUSH")) {
             return executeLpush(params);
-        } else if ( command.equals("RPUSH") ) {
+        } else if (command.equals("RPUSH")) {
             return executeRpush(params);
-        } else if ( command.equals("LPOP") ) {
+        } else if (command.equals("LPOP")) {
             return executeLPop(params);
-        } else if ( command.equals("RPOP") ) {
+        } else if (command.equals("RPOP")) {
             return executeRPop(params);
-        } else if ( command.equals("BLPOP") ) {
+        } else if (command.equals("BLPOP")) {
             return executeBlPop(params);
-        } else if ( command.equals("LRANGE") ) {
+        } else if (command.equals("LRANGE")) {
             return executeLRange(params);
-        } else if ( command.equals("LLEN") ) {
-           return executeLLen(params);
-        } else if ( command.equals("PSYNC") ) {
-           return executePSync(params);
+        } else if (command.equals("LLEN")) {
+            return executeLLen(params);
+        } else if (command.equals("PSYNC")) {
+            System.out.println("EXECUTING PSYNC");
+            return executePSync(params);
         } else {
             return Parser.generateSimpleString("OK");
         }
     }
 
     public static String executeInfo(List<String> tokens) {
-        if ( tokens.size() > 0 ) {
+        if (tokens.size() > 0) {
             String domain = tokens.get(0);
             String configs = Config.INSTANT.getValues(domain);
-            return Parser.generateBulkString("# "+domain+"\n"+configs);
+            return Parser.generateBulkString("# " + domain + "\n" + configs);
         }
 
-        String configs = Config.INSTANT.getDomains().stream().map(domain-> "# "+domain+"\n"+Config.INSTANT.getValues(domain)).collect(Collectors.joining("\n"));
+        String configs = Config.INSTANT.getDomains().stream()
+                .map(domain -> "# " + domain + "\n" + Config.INSTANT.getValues(domain))
+                .collect(Collectors.joining("\n"));
         return Parser.generateBulkString(configs);
 
     }
@@ -69,12 +71,12 @@ public class Controller {
         String key = tokens.get(0);
         String value = tokens.get(1);
         Instant expiry = null;
-        if ( tokens.size() >= 4 ) {
+        if (tokens.size() >= 4) {
             String command = tokens.get(2);
             Integer duration = Integer.parseInt(tokens.get(3));
-            if ( command.equalsIgnoreCase("MX") ){
+            if (command.equalsIgnoreCase("MX")) {
                 expiry = Instant.now().plusSeconds(duration);
-            } else if ( command.equalsIgnoreCase("PX") ){
+            } else if (command.equalsIgnoreCase("PX")) {
                 expiry = Instant.now().plusMillis(duration);
             }
         }
@@ -92,8 +94,8 @@ public class Controller {
         List<String> values = tokens.subList(1, tokens.size());
         int size = Storage.lPush(key, values);
         int tempSize = size;
-        while( tempSize-- > 0 && !waiters.isEmpty() ) {
-            RedisTask task = new RedisTask("BLPOP",List.of(key,"0"), waiters.poll().future);
+        while (tempSize-- > 0 && !waiters.isEmpty()) {
+            RedisTask task = new RedisTask("BLPOP", List.of(key, "0"), waiters.poll().future);
             CommandLoop.INSTANT.addPriorityTask(task);
         }
         return Parser.generateInteger(size);
@@ -104,9 +106,9 @@ public class Controller {
         List<String> values = tokens.subList(1, tokens.size());
         int size = Storage.rPush(key, values);
         int tempSize = size;
-        while( tempSize-- > 0 && !waiters.isEmpty() ) {
-            System.out.println("Current status of task is: "+waiters.poll().future.isDone());
-            RedisTask task = new RedisTask("BLPOP",List.of(key,"0"), waiters.poll().future);
+        while (tempSize-- > 0 && !waiters.isEmpty()) {
+            System.out.println("Current status of task is: " + waiters.poll().future.isDone());
+            RedisTask task = new RedisTask("BLPOP", List.of(key, "0"), waiters.poll().future);
             CommandLoop.INSTANT.addPriorityTask(task);
         }
         return Parser.generateInteger(size);
@@ -117,11 +119,11 @@ public class Controller {
         int count = 1;
         try {
             count = Integer.parseInt(tokens.get(1));
-        } catch(Exception e) {
+        } catch (Exception e) {
 
         }
         List<String> values = Storage.lPop(key, count);
-        String returnValue = switch(values.size()) {
+        String returnValue = switch (values.size()) {
             case 0 -> Parser.generateBulkString(null);
             case 1 -> Parser.generateBulkString(values.get(0));
             default -> Parser.generateArray(values);
@@ -134,11 +136,11 @@ public class Controller {
         int count = 1;
         try {
             count = Integer.parseInt(tokens.get(1));
-        } catch(Exception e) {
-            
-        }        
+        } catch (Exception e) {
+
+        }
         List<String> values = Storage.rPop(key, count);
-        String returnValue = switch(values.size()) {
+        String returnValue = switch (values.size()) {
             case 0 -> Parser.generateBulkString(null);
             case 1 -> Parser.generateBulkString(values.get(0));
             default -> Parser.generateArray(values);
@@ -148,18 +150,18 @@ public class Controller {
 
     public static String executeBlPop(List<String> tokens) {
         String key = tokens.get(0);
-        if ( Storage.lLen(key) == 0 ) {
+        if (Storage.lLen(key) == 0) {
             Double duration = Double.parseDouble(tokens.get(1));
             long durationMS = (long) (duration * 1000);
             CompletableFuture<String> future = CommandLoop.INSTANT.getCurrentTask().response;
-            if ( !"0".equals(tokens.get(1)) )
-                future.completeOnTimeout(Parser.generateArray(null), durationMS+100 , TimeUnit.MILLISECONDS );
+            if (!"0".equals(tokens.get(1)))
+                future.completeOnTimeout(Parser.generateArray(null), durationMS + 100, TimeUnit.MILLISECONDS);
             waiters.add(new WaitingClient(future));
             return null;
         }
         List<String> values = Storage.lPop(key, 1);
         return Parser.generateArray(List.of(key, values.get(0)));
-        
+
     }
 
     public static String executeLRange(List<String> tokens) {
@@ -173,15 +175,33 @@ public class Controller {
 
     public static String executeLLen(List<String> tokens) {
         String key = tokens.get(0);
-   
+
         int size = Storage.lLen(key);
         return Parser.generateInteger(size);
     }
 
     public static String executePSync(List<String> tokens) {
-        if ( tokens.get(0).equals("?") && tokens.get(1).equals("-1")) {
-            return Parser.generateSimpleString("FULLRESYNC "+Config.INSTANT.getValue("master_replid")+" 0");
+        
+        RedisTask task = CommandLoop.INSTANT.getCurrentTask();
+        OutputStream os = task.os;
+        if (tokens.get(0).equals("?") && tokens.get(1).equals("-1")) {
+            
+            try {
+                os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0").getBytes()); 
+                os.write("$0\r\n".getBytes());
+                CommandLoop.INSTANT.clients.add(os);
+                System.out.println("Added new replica, total replicas: "+CommandLoop.INSTANT.clients.size());
+            } catch(Exception e) {
+
+            }
+            return "";
         }
-        return Parser.generateSimpleString("OK");
+        try {
+            os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0").getBytes()); 
+            os.write("$0\r\n".getBytes());
+        } catch(Exception e) {
+
+        }
+        return "";
     }
 }

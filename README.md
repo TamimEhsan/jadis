@@ -13,7 +13,7 @@ Jadis is a simple Redis clone written in Java.
 ## Getting Started
 1. Clone the repository:
    ```bash
-   git clone https://github.com/yourusername/jadis.git
+   git clone https://github.com/TamimEhsan/jadis.git
    ```
 1. Navigate to the project directory:
    ```bash

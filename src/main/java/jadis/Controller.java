@@ -3,6 +3,7 @@ package jadis;
 import java.io.OutputStream;
 import java.time.Instant;
 import java.util.ArrayDeque;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
@@ -188,7 +189,9 @@ public class Controller {
             
             try {
                 os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0").getBytes()); 
-                os.write("$5\r\nJADIS".getBytes());
+                byte[] contents = "JADIS MASTER".getBytes();
+                os.write(("$" + contents.length + "\r\n").getBytes());
+                os.write(contents);
                 CommandLoop.INSTANT.clients.add(os);
                 System.out.println("Added new replica, total replicas: "+CommandLoop.INSTANT.clients.size());
             } catch(Exception e) {
@@ -198,7 +201,10 @@ public class Controller {
         }
         try {
             os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0").getBytes()); 
-            os.write("$5\r\nJADIS".getBytes());
+            
+            byte[] contents = "JADIS MASTER".getBytes();
+            os.write(("$" + contents.length + "\r\n").getBytes());
+            os.write(contents);
         } catch(Exception e) {
 
         }

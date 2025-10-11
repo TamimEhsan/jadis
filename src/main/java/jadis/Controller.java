@@ -49,8 +49,9 @@ public class Controller {
         } else if (command.equals("LLEN")) {
             return executeLLen(params);
         } else if (command.equals("PSYNC")) {
-            System.out.println("EXECUTING PSYNC");
             return executePSync(params);
+        } else if (command.equals("REPLCONF")) {
+            return executeReplConf(params);
         } else {
             return Parser.generateSimpleString("OK");
         }
@@ -97,7 +98,8 @@ public class Controller {
         List<String> values = tokens.subList(1, tokens.size());
         int size = Storage.lPush(key, values);
         int tempSize = size;
-        if (!waitersMap.containsKey(key)) return Parser.generateInteger(size);
+        if (!waitersMap.containsKey(key))
+            return Parser.generateInteger(size);
         Queue<WaitingClient> waiters = waitersMap.get(key);
         while (tempSize-- > 0 && !waiters.isEmpty()) {
             WaitingClient client = waiters.poll();
@@ -113,7 +115,8 @@ public class Controller {
         List<String> values = tokens.subList(1, tokens.size());
         int size = Storage.rPush(key, values);
         int tempSize = size;
-        if (!waitersMap.containsKey(key)) return Parser.generateInteger(size);
+        if (!waitersMap.containsKey(key))
+            return Parser.generateInteger(size);
         Queue<WaitingClient> waiters = waitersMap.get(key);
         while (tempSize-- > 0 && !waiters.isEmpty()) {
             WaitingClient client = waiters.poll();
@@ -166,7 +169,7 @@ public class Controller {
             CompletableFuture<String> future = CommandLoop.INSTANT.getCurrentTask().response;
             if (!"0".equals(tokens.get(1)))
                 future.completeOnTimeout(Parser.generateArray(null), durationMS + 100, TimeUnit.MILLISECONDS);
-            
+
             Queue<WaitingClient> waiters = waitersMap.computeIfAbsent(key, _ -> new ArrayDeque<>());
             waiters.add(new WaitingClient(future));
             return null;
@@ -193,34 +196,47 @@ public class Controller {
     }
 
     public static String executePSync(List<String> tokens) {
-        
+
         RedisTask task = CommandLoop.INSTANT.getCurrentTask();
         OutputStream os = task.os;
         byte[] contents = HexFormat.of().parseHex(
                 "524544495330303131fa0972656469732d76657205372e322e30fa0a72656469732d62697473c040fa056374696d65c26d08bc65fa08757365642d6d656dc2b0c41000fa08616f662d62617365c000fff06e3bfec0ff5aa2");
-        
         if (tokens.get(0).equals("?") && tokens.get(1).equals("-1")) {
-            
+
             try {
-                os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0").getBytes()); 
-                
+                os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0")
+                        .getBytes());
+
                 os.write(("$" + contents.length + "\r\n").getBytes());
                 os.write(contents);
                 CommandLoop.INSTANT.clients.add(os);
-                System.out.println("Added new replica, total replicas: "+CommandLoop.INSTANT.clients.size());
-            } catch(Exception e) {
+                System.out.println("Added new replica, total replicas: " + CommandLoop.INSTANT.clients.size());
+            } catch (Exception e) {
 
             }
             return "";
         }
         try {
-            os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0").getBytes()); 
-            
+            os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0").getBytes());
+
             os.write(("$" + contents.length + "\r\n").getBytes());
             os.write(contents);
-        } catch(Exception e) {
+        } catch (Exception e) {
 
         }
         return "";
+    }
+
+    public static String executeReplConf(List<String> tokens) {
+        // Just acknowledge the REPLCONF command
+        if ("listening-port".equalsIgnoreCase(tokens.get(0))) {
+            return Parser.generateSimpleString("OK");
+        } else if ("capa".equalsIgnoreCase(tokens.get(0))) {
+            return Parser.generateSimpleString("OK");
+        } else if ("getack".equalsIgnoreCase(tokens.get(0))) {
+            // We can log the offset if needed: tokens.get(1)
+            return Parser.generateArray(List.of("REPLCONF", "ACK", Config.INSTANT.getValue("slave_repl_offset")));
+        }
+        return Parser.generateSimpleString("OK");
     }
 }

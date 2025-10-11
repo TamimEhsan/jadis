@@ -14,31 +14,46 @@ public class Parser {
         return returnString;
     }
 
-    public static List<String> parseRESP(BufferedReader reader) throws IOException {
-
+    public static int parseRESP(BufferedReader reader, List<String> tokens) throws IOException {
+        int bytesRead = 0;
         String len_ = reader.readLine();
-        if ( len_ == null ||  len_.isEmpty() ) return null;
-        if (!len_.startsWith("*")) return List.of();
-        int len = Integer.parseInt(len_.substring(1));
+        if ( len_ == null ||  len_.isEmpty() ) return -1;
+        System.out.println("Array Length expectation: " + len_);
 
-        List<String> tokens = new ArrayList<>();
+        if (!len_.startsWith("*")) return 0;
+        bytesRead += len_.length() + 2;
+        int len = Integer.parseInt(len_.substring(1));
 
         for(int i=0; i<len; i++) {
             String strLen_ = reader.readLine();
             if ( strLen_ == null ||  strLen_.isEmpty() || !strLen_.startsWith("$") ) break;
+            bytesRead += strLen_.length() + 2;
             int strLen = Integer.parseInt(strLen_.substring(1));
-            char[] strChars = new char[strLen];
-            int readSoFar = 0;
-            while ( readSoFar < strLen ) {
-                int r = reader.read(strChars, readSoFar, strLen - readSoFar);
-                if ( r == -1 ) break;
-                readSoFar += r;
-            }
+            String input = readChar(reader, strLen);
             reader.readLine(); // read the trailing \r\n
-            tokens.add( new String(strChars) );
+            bytesRead += strLen + 2;
+            tokens.add(input);
         }
-        return tokens;
+        return bytesRead;
     }
+
+    public static String readChar(BufferedReader reader, int len) throws IOException {
+        char[] strChars = new char[len];
+        int readSoFar = 0;
+        while ( readSoFar < len ) {
+            int r = reader.read(strChars, readSoFar, len - readSoFar);
+            System.out.println("Read " + r + " chars");
+            // write the hex representation of the read chars
+            for (int i = 0; i < r; i++) {
+                System.out.printf("%02x", (int) strChars[readSoFar + i]);
+            }
+            System.out.println();
+            if ( r == -1 ) break;
+            readSoFar += r;
+        }
+        return new String(strChars);
+    }
+
     public static String generateSimpleString(String s) {
         StringBuilder builder = new StringBuilder();
         builder.append("+");
@@ -69,3 +84,7 @@ public class Parser {
         return builder.toString();
     }
 }
+/*
+REDIS0011�      redis-ver7.2.0�
+redis-bits�@�ctime��eused-mem°�aof-base���n;���Z�
+ */

@@ -1,12 +1,14 @@
 package jadis.server;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,10 +49,13 @@ public class SocketServer implements Server {
             BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
             OutputStream outputStream = clientSocket.getOutputStream();
             while (true) {
-                List<String> tokens = Parser.parseRESP(reader);
+                List<String> tokens = new ArrayList<>();
+                int bytesRead = Parser.parseRESP(reader, tokens);
                 System.out.println("Received from client: (" + tokens + ")");
-                if (tokens == null) break;
-                if (tokens.isEmpty()) continue;
+                if (bytesRead < 0)
+                    break;
+                if (tokens.isEmpty())
+                    continue;
 
                 String command = tokens.get(0).toUpperCase();
                 List<String> params = tokens.subList(1, tokens.size());
@@ -58,7 +63,8 @@ public class SocketServer implements Server {
                 // System.out.println("sending response for command: "+command);
                 if (response != null && !response.isEmpty()) {
                     System.out.println("Sending: (" + response + ")");
-                    outputStream.write(response.getBytes()); outputStream.flush();
+                    outputStream.write(response.getBytes());
+                    outputStream.flush();
                 }
             }
         } catch (Exception e) {
@@ -83,46 +89,51 @@ public class SocketServer implements Server {
         Thread.startVirtualThread(() -> {
             try {
                 Socket clientSocket = new Socket(host, Integer.parseInt(port));
-                handShake(clientSocket);
-                startMasterReplication(clientSocket);
+                InputStream inputStream = clientSocket.getInputStream();
+                OutputStream outputStream = clientSocket.getOutputStream();
+                handShake(clientSocket, inputStream, outputStream);
+                BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
+                startMasterReplication(clientSocket, reader, outputStream);
             } catch (IOException e) {
                 System.out.println("Fail to connect to master: " + e.getMessage());
             }
         });
     }
 
-    public void handShake(Socket clientSocket) throws IOException {
-        InputStream inputStream = clientSocket.getInputStream();
-        BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
-        OutputStream outputStream = clientSocket.getOutputStream();
+    public void handShake(Socket clientSocket, InputStream inputStream, OutputStream outputStream) throws IOException {
 
         // handshake step 1: send PING
         String ping = Parser.generateArray(List.of("PING"));
-        outputStream.write(ping.getBytes()); outputStream.flush();
+        outputStream.write(ping.getBytes());
+        outputStream.flush();
 
-        
-        String input = reader.readLine();
-        
-        System.out.println("received: "+input);
-        
+        String input = readLineAscii(inputStream);
+
+        System.out.println("received: " + input);
 
         // handshake step 2: send REPLCONF listening-port 6379
-        String replConf = Parser.generateArray(List.of("REPLCONF", "listening-port", Config.INSTANT.getValue("tcp_port")));
-        outputStream.write(replConf.getBytes()); outputStream.flush();
-        input = reader.readLine();
-        System.out.println("received: "+input);
+        String replConf = Parser
+                .generateArray(List.of("REPLCONF", "listening-port", Config.INSTANT.getValue("tcp_port")));
+        outputStream.write(replConf.getBytes());
+        outputStream.flush();
+
+        input = readLineAscii(inputStream);
+        System.out.println("received: " + input);
 
         replConf = Parser.generateArray(List.of("REPLCONF", "capa", "psync2"));
-        outputStream.write(replConf.getBytes()); outputStream.flush();
-        input = reader.readLine();
-        System.out.println("received: "+input);
+        outputStream.write(replConf.getBytes());
+        outputStream.flush();
+
+        input = readLineAscii(inputStream);
+        System.out.println("received: " + input);
 
         // handshake step 3: send PSYNC ? -1
         String psync = Parser.generateArray(List.of("PSYNC", "?", "-1"));
-        outputStream.write(psync.getBytes()); outputStream.flush();
+        outputStream.write(psync.getBytes());
+        outputStream.flush();
 
-        input = reader.readLine();
-        System.out.println("Received from master: "+input);
+        input = readLineAscii(inputStream);
+        System.out.println("Received from master: " + input);
 
         String[] tokens = input.split(" ");
         if (tokens.length > 0 && tokens[0].equals("+FULLRESYNC")) {
@@ -132,28 +143,68 @@ public class SocketServer implements Server {
             Config.INSTANT.setValue("master_repl_offset", offSet);
         }
 
-        input = reader.readLine();
-        System.out.println("Received from master 1: ("+input+")"); 
-        input = reader.readLine();
-        System.out.println("Received from master 1: ("+input+")"); 
+        input = readLineAscii(inputStream);
+        int strLen = Integer.parseInt(input.substring(1));
+
+        System.out.println("Received from master rdb len: (" + strLen + ")");
+        var rdb = inputStream.readNBytes(strLen);
+
+        System.out.println("Received from master rdb: (" + new String(rdb, StandardCharsets.US_ASCII) + ")");
 
     }
 
-    public void startMasterReplication(Socket clientSocket) throws IOException {
-
-        InputStream inputStream = clientSocket.getInputStream();
-        BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
-        while (true) {
-            List<String> tokens_ = Parser.parseRESP(reader);
-            System.out.println("Received from master: (" + tokens_ + ")");
-
-            if ( tokens_ == null ) continue;
-            if ( tokens_.size() == 0 ) continue;
-
-            String command = tokens_.get(0).toUpperCase();
-            List<String> params = tokens_.subList(1, tokens_.size());
-            CommandLoop.INSTANT.submit(command, params).join();
+    private String readLineAscii(InputStream in) throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        int prev = -1, curr;
+        while ((curr = in.read()) != -1) {
+            if (prev == '\r' && curr == '\n') {
+                break;
+            }
+            if (prev != -1) buffer.write(prev);
+            prev = curr;
         }
+        return buffer.toString(StandardCharsets.US_ASCII);
+    }
+
+    public void startMasterReplication(Socket clientSocket, BufferedReader reader, OutputStream outputStream) throws IOException {
+        System.out.println("Starting Master Replication Thread...");
+        while (true) {
+            List<String> tokens = new ArrayList<>();
+            int bytesRead = Parser.parseRESP(reader, tokens);
+            System.out.println("Received from master: (" + tokens + ") " + bytesRead + " bytes");
+
+            if (bytesRead < 0)
+                break;
+            if (tokens.size() == 0)
+                continue;
+
+            final int slaveReplOffset = Integer.parseInt(Config.INSTANT.getValue("slave_repl_offset")) + bytesRead;
+
+            String command = tokens.get(0).toUpperCase();
+            List<String> params = tokens.subList(1, tokens.size());
+            CommandLoop.INSTANT.submit(command, params).thenAccept(response -> {
+                Config.INSTANT.setValue("slave_repl_offset", Integer.toString(slaveReplOffset));
+
+                if (response != null && !response.isEmpty()) {
+                    if (!List.of("REPLCONF").contains(command)) {
+                        return;
+                    }
+                    System.out.println("Sending: (" + response + ")");
+
+                    try {
+                        outputStream.write(response.getBytes());
+                        outputStream.flush();
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }).exceptionally(ex -> {
+                System.err.println("Error while processing command: " + ex.getMessage());
+                return null;
+            });
+        }
+
+        System.out.println("Master Gone!");
 
     }
 }

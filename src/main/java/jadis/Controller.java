@@ -58,12 +58,12 @@ public class Controller {
         if (tokens.size() > 0) {
             String domain = tokens.get(0);
             String configs = Config.INSTANT.getValues(domain);
-            return Parser.generateBulkString("# " + domain + "\n" + configs);
+            return Parser.generateBulkString("# " + domain + "\r\n" + configs);
         }
 
         String configs = Config.INSTANT.getDomains().stream()
-                .map(domain -> "# " + domain + "\n" + Config.INSTANT.getValues(domain))
-                .collect(Collectors.joining("\n"));
+                .map(domain -> "# " + domain + "\r\n" + Config.INSTANT.getValues(domain))
+                .collect(Collectors.joining("\r\n"));
         return Parser.generateBulkString(configs);
 
     }
@@ -185,11 +185,14 @@ public class Controller {
         
         RedisTask task = CommandLoop.INSTANT.getCurrentTask();
         OutputStream os = task.os;
+        byte[] contents = HexFormat.of().parseHex(
+                "524544495330303131fa0972656469732d76657205372e322e30fa0a72656469732d62697473c040fa056374696d65c26d08bc65fa08757365642d6d656dc2b0c41000fa08616f662d62617365c000fff06e3bfec0ff5aa2");
+        
         if (tokens.get(0).equals("?") && tokens.get(1).equals("-1")) {
             
             try {
                 os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0").getBytes()); 
-                byte[] contents = "JADIS MASTER".getBytes();
+                
                 os.write(("$" + contents.length + "\r\n").getBytes());
                 os.write(contents);
                 CommandLoop.INSTANT.clients.add(os);
@@ -202,7 +205,6 @@ public class Controller {
         try {
             os.write(Parser.generateSimpleString("FULLRESYNC " + Config.INSTANT.getValue("master_replid") + " 0").getBytes()); 
             
-            byte[] contents = "JADIS MASTER".getBytes();
             os.write(("$" + contents.length + "\r\n").getBytes());
             os.write(contents);
         } catch(Exception e) {

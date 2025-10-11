@@ -58,7 +58,7 @@ public class Config {
 
     public String getValues(String domain) {
         return configMap.entrySet().stream().filter( entry -> entry.getValue().domain.equalsIgnoreCase(domain))
-                .map(e -> e.getKey()+":"+e.getValue().value+"\n")
+                .map(e -> e.getKey()+":"+e.getValue().value+"\r\n")
                 .collect(Collectors.joining());
     }
 

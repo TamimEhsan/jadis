@@ -1,6 +1,7 @@
 package jadis;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,33 +14,30 @@ public class Parser {
         return returnString;
     }
 
-    public static List<String> parseRESP(BufferedReader reader) {
-        try {
-            String len_ = reader.readLine();
-            if ( len_ == null ||  len_.isEmpty() || !len_.startsWith("*") ) return List.of();
-            int len = Integer.parseInt(len_.substring(1));
+    public static List<String> parseRESP(BufferedReader reader) throws IOException {
 
-            List<String> tokens_ = new ArrayList<>();
+        String len_ = reader.readLine();
+        if ( len_ == null ||  len_.isEmpty() ) return null;
+        if (!len_.startsWith("*")) return List.of();
+        int len = Integer.parseInt(len_.substring(1));
 
-            for(int i=0; i<len; i++) {
-                String strLen_ = reader.readLine();
-                if ( strLen_ == null ||  strLen_.isEmpty() || !strLen_.startsWith("$") ) break;
-                int strLen = Integer.parseInt(strLen_.substring(1));
-                char[] strChars = new char[strLen];
-                int readSoFar = 0;
-                while ( readSoFar < strLen ) {
-                    int r = reader.read(strChars, readSoFar, strLen - readSoFar);
-                    if ( r == -1 ) break;
-                    readSoFar += r;
-                }
-                reader.readLine(); // read the trailing \r\n
-                tokens_.add( new String(strChars) );
+        List<String> tokens = new ArrayList<>();
+
+        for(int i=0; i<len; i++) {
+            String strLen_ = reader.readLine();
+            if ( strLen_ == null ||  strLen_.isEmpty() || !strLen_.startsWith("$") ) break;
+            int strLen = Integer.parseInt(strLen_.substring(1));
+            char[] strChars = new char[strLen];
+            int readSoFar = 0;
+            while ( readSoFar < strLen ) {
+                int r = reader.read(strChars, readSoFar, strLen - readSoFar);
+                if ( r == -1 ) break;
+                readSoFar += r;
             }
-            return tokens_;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return List.of();
+            reader.readLine(); // read the trailing \r\n
+            tokens.add( new String(strChars) );
         }
+        return tokens;
     }
     public static String generateSimpleString(String s) {
         StringBuilder builder = new StringBuilder();

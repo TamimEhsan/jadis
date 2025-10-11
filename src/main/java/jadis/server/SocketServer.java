@@ -48,8 +48,9 @@ public class SocketServer implements Server {
             OutputStream outputStream = clientSocket.getOutputStream();
             while (true) {
                 List<String> tokens = Parser.parseRESP(reader);
-                if (tokens.isEmpty()) continue;
                 System.out.println("Received from client: (" + tokens + ")");
+                if (tokens == null) break;
+                if (tokens.isEmpty()) continue;
 
                 String command = tokens.get(0).toUpperCase();
                 List<String> params = tokens.subList(1, tokens.size());

@@ -36,10 +36,10 @@ public class Main {
         int port = Integer.parseInt(Config.INSTANT.getValue("tcp_port"));
         // You can use print statements as follows for debugging, they'll be visible
         // when running tests.
-        System.out.println("Starting server on port " + port);
         CommandLoop.INSTANT.init();
-        
         Server server = new SocketServer(port);
+        
+        System.out.println("Starting server on port " + port);
 
         if ( Config.INSTANT.getValue("role").equals("slave")) {
             server.startReplication();

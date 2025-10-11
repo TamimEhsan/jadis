@@ -64,6 +64,12 @@ public class CommandLoop {
         return task.response;
     }
 
+    public CompletableFuture<String> prioritySubmit(String command, List<String> args) {
+        RedisTask task = new RedisTask(command, args);
+        priorityQueue.add(task);
+        return task.response;
+    }
+
     public CompletableFuture<String> submit(String command, List<String> args, OutputStream os) {
         RedisTask task = new RedisTask(command, args);
         task.setOS(os);

@@ -145,6 +145,7 @@ public class SocketServer implements Server {
         BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
         while (true) {
             List<String> tokens_ = Parser.parseRESP(reader);
+            if ( tokens_ == null ) break;
             if ( tokens_.size() == 0 ) continue;
 
             System.out.println("Received from master: (" + tokens_ + ")");

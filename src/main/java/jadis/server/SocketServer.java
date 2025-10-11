@@ -47,7 +47,6 @@ public class SocketServer implements Server {
             BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
             OutputStream outputStream = clientSocket.getOutputStream();
             while (true) {
-
                 List<String> tokens = Parser.parseRESP(reader);
                 if (tokens.isEmpty()) continue;
                 System.out.println("Received from client: (" + tokens + ")");
@@ -56,8 +55,10 @@ public class SocketServer implements Server {
                 List<String> params = tokens.subList(1, tokens.size());
                 String response = CommandLoop.INSTANT.submit(command, params, outputStream).join();
                 // System.out.println("sending response for command: "+command);
-                if (response != null)
-                    outputStream.write(response.getBytes());
+                if (response != null && !response.isEmpty()) {
+                    System.out.println("Sending: (" + response + ")");
+                    outputStream.write(response.getBytes()); outputStream.flush();
+                }
             }
         } catch (Exception e) {
             System.out.println(e.getMessage());
@@ -77,7 +78,7 @@ public class SocketServer implements Server {
     public void startReplication() {
         String host = Config.INSTANT.getValue("master_host");
         String port = Config.INSTANT.getValue("master_port");
-        
+
         Thread.startVirtualThread(() -> {
             try {
                 Socket clientSocket = new Socket(host, Integer.parseInt(port));
